@@ -1,0 +1,118 @@
+
+
+<configuration>
+    <db>
+        <dbName>Project1Database</dbName>
+        <user>root</user>
+        <password>Password1</password>
+        <host>localhost</host>
+        <port>3306</port>
+    </db>
+    
+    <queries>
+        <!-- Query a: List all treatment facilities and treatments they can perform -->
+        <query id="a">
+            SELECT f.facility_id, f.name AS facility_name, t.treatment_id, t.treatment_name
+            FROM WATER_TREATMENT_FACILITY f
+            LEFT JOIN FACILITY_TREATMENT ft ON f.facility_id = ft.facility_id
+            LEFT JOIN TREATMENT t ON ft.treatment_id = t.treatment_id
+            ORDER BY f.facility_id, t.treatment_id
+        </query>
+        
+        <!-- Query b: For a given treatment, list facilities that can perform it -->
+        <query id="b">
+            SELECT t.treatment_name, f.facility_id, f.name AS facility_name, f.address
+            FROM TREATMENT t
+            JOIN FACILITY_TREATMENT ft ON t.treatment_id = ft.treatment_id
+            JOIN WATER_TREATMENT_FACILITY f ON ft.facility_id = f.facility_id
+            WHERE t.treatment_id = ?
+            ORDER BY f.facility_id
+        </query>
+        
+        <!-- Query c: Total water consumption per month by all businesses -->
+        <query id="c">
+            SELECT SUM(avg_water_consumption_monthly) AS total_water_consumption
+            FROM BUSINESS
+        </query>
+        
+        <!-- Query d: Total waste water generated per month by all businesses -->
+        <query id="d">
+            SELECT SUM(avg_waste_water_monthly) AS total_waste_water
+            FROM BUSINESS
+        </query>
+        
+        <!-- Query e: Average water consumption for all industrial businesses -->
+        <query id="e">
+            SELECT AVG(avg_water_consumption_monthly) AS avg_industrial_consumption
+            FROM BUSINESS
+            WHERE business_type = 'industrial'
+        </query>
+        
+        <!-- Query f: Average waste water for all agricultural businesses -->
+        <query id="f">
+            SELECT AVG(avg_waste_water_monthly) AS avg_agricultural_waste
+            FROM BUSINESS
+            WHERE business_type = 'agricultural'
+        </query>
+        
+        <!-- Query g: List water sources with quality less than some value -->
+        <query id="g">
+            SELECT source_id, identification_number, location, quality_level, available_quantity
+            FROM WATER_SOURCE
+            WHERE quality_level &lt; ?
+            ORDER BY quality_level
+        </query>
+        
+        <!-- Query h: List treatments done to a given water source -->
+        <query id="h">
+            SELECT te.event_id, te.treatment_date, t.treatment_name, te.water_quantity, 
+                   te.description, f.name AS facility_name
+            FROM TREATMENT_EVENT te
+            JOIN TREATMENT t ON te.treatment_id = t.treatment_id
+            JOIN WATER_TREATMENT_FACILITY f ON te.facility_id = f.facility_id
+            WHERE te.source_id = ?
+            ORDER BY te.treatment_date DESC
+        </query>
+        
+        <!-- Query i: List treatments needed for a given regulation -->
+        <query id="i">
+            SELECT r.regulation_name, t.treatment_id, t.treatment_name, 
+                   rt.sequence_order, t.description
+            FROM REGULATION r
+            JOIN REGULATION_TREATMENT rt ON r.regulation_id = rt.regulation_id
+            JOIN TREATMENT t ON rt.treatment_id = t.treatment_id
+            WHERE r.regulation_id = ?
+            ORDER BY rt.sequence_order
+        </query>
+        
+        <!-- Query j: Insert 2 new treatments (handled in code) -->
+        <query id="j">
+            INSERT INTO TREATMENT (treatment_id, treatment_number, treatment_name, description)
+            VALUES (?, ?, ?, ?)
+        </query>
+        
+        <!-- Query k: Insert new regulation (handled in code) -->
+        <query id="k_regulation">
+            INSERT INTO REGULATION (regulation_id, identification_number, regulation_name, approval_date, description)
+            VALUES (?, ?, ?, ?, ?)
+        </query>
+        
+        <query id="k_reg_treatment">
+            INSERT INTO REGULATION_TREATMENT (regulation_id, treatment_id, sequence_order)
+            VALUES (?, ?, ?)
+        </query>
+        
+        <!-- Query l: Update facility to perform new treatments -->
+        <query id="l">
+            INSERT INTO FACILITY_TREATMENT (facility_id, treatment_id)
+            VALUES (?, ?)
+        </query>
+        
+        <!-- Query m: Total water treated between two dates -->
+        <query id="m">
+            SELECT SUM(water_quantity) AS total_water_treated, COUNT(*) AS treatment_count
+            FROM TREATMENT_EVENT
+            WHERE treatment_date BETWEEN ? AND ?
+        </query>
+    </queries>
+</configuration>
